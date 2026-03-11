@@ -2,6 +2,7 @@ import SwiftUI
 
 public struct AchievementView: View {
     @StateObject private var vm = AchievementViewModel()
+    private let device = DeviceType.current
 
     public init() {}
 
@@ -54,14 +55,15 @@ public struct AchievementView: View {
             Text("\(title) (\(badges.count))")
                 .font(.headline)
 
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 100))], spacing: 16) {
+            let minSize: CGFloat = device == .pad ? 140 : 100
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: minSize))], spacing: 16) {
                 ForEach(badges) { badge in
                     VStack(spacing: 8) {
                         Image(systemName: badge.icon)
-                            .font(.system(size: 30))
+                            .font(.system(size: device == .pad ? 40 : 30))
                             .foregroundStyle(earned ? .yellow : .gray)
                         Text(badge.name)
-                            .font(.caption.bold())
+                            .font(device == .pad ? .body.bold() : .caption.bold())
                             .multilineTextAlignment(.center)
                         Text(badge.description)
                             .font(.caption2)

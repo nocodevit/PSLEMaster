@@ -2,31 +2,107 @@ import SwiftUI
 
 public struct DashboardView: View {
     @StateObject private var vm = DashboardViewModel()
+    private let device = DeviceType.current
 
     public init() {}
 
     public var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 20) {
-                    if let profile = vm.profile {
-                        StreakView(streak: profile.streak, xp: profile.xp, rank: profile.rank)
-                    }
-
-                    if let psle = vm.psleScore {
-                        psleScoreCard(psle)
-                    }
-
-                    subjectStatsSection
-
-                    weeklyXPChart
+                switch device {
+                case .pad: iPadDashboard
+                case .phone: iPhoneDashboard
                 }
-                .padding()
             }
             .navigationTitle("Dashboard")
             .task { await vm.loadDashboard() }
         }
     }
+
+    // MARK: - iPhone (single column)
+
+    private var iPhoneDashboard: some View {
+        VStack(spacing: 20) {
+            if let profile = vm.profile {
+                StreakView(streak: profile.streak, xp: profile.xp, rank: profile.rank)
+            }
+            if let psle = vm.psleScore {
+                psleScoreCard(psle)
+            }
+            subjectStatsSection
+            weeklyXPChart
+        }
+        .padding()
+    }
+
+    // MARK: - iPad (grid layout)
+
+    private var iPadDashboard: some View {
+        VStack(spacing: 24) {
+            if let profile = vm.profile {
+                StreakView(streak: profile.streak, xp: profile.xp, rank: profile.rank)
+                    .padding(.horizontal)
+            }
+
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 20) {
+                if let psle = vm.psleScore {
+                    psleScoreCard(psle)
+                }
+                weeklyXPChart
+            }
+            .padding(.horizontal)
+
+            subjectCardsGrid
+                .padding(.horizontal)
+        }
+        .padding(.vertical)
+    }
+
+    private var subjectCardsGrid: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Subject Progress")
+                .font(.title3.bold())
+
+            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
+                ForEach(vm.subjectStats) { stat in
+                    subjectStatCard(stat)
+                }
+            }
+        }
+    }
+
+    private func subjectStatCard(_ stat: SubjectStat) -> some View {
+        VStack(spacing: 12) {
+            Image(systemName: stat.subject.icon)
+                .font(.system(size: 36))
+                .foregroundStyle(AppTheme.color(for: stat.subject))
+
+            Text(stat.subject.rawValue)
+                .font(.headline)
+
+            ProgressView(value: stat.masteryPercentage)
+                .tint(AppTheme.color(for: stat.subject))
+
+            HStack {
+                Text(stat.predictedAL.displayName)
+                    .font(.caption.bold())
+                    .foregroundStyle(AppTheme.color(for: stat.predictedAL))
+                Spacer()
+                Text("\(stat.topicsMastered)/\(stat.totalTopics)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+
+            Text("\(Int(stat.averageScore))% avg")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding()
+        .background(.regularMaterial)
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+    }
+
+    // MARK: - Shared components
 
     private func psleScoreCard(_ score: PSLEScore) -> some View {
         VStack(spacing: 12) {
